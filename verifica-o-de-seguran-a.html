@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificação de Segurança</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        #video-feed {
+            transform: scaleX(-1);
+            filter: brightness(1.2) contrast(1.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col items-center justify-center p-4 font-sans">
+
+    <div id="setup-screen" class="max-w-md w-full bg-slate-800 p-8 rounded-3xl shadow-2xl text-center border border-slate-700">
+        <div class="bg-blue-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/50">
+            <i data-lucide="shield-check" class="text-white w-8 h-8"></i>
+        </div>
+        <h1 class="text-2xl font-bold mb-4">Verificação de Identidade</h1>
+        <p class="text-slate-400 mb-8">Para continuar, precisamos validar sua identidade através de uma captura facial rápida.</p>
+        <button id="start-btn" class="w-full bg-blue-600 hover:bg-blue-500 transition-colors py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+            Iniciar Verificação
+        </button>
+    </div>
+
+    <div id="camera-screen" class="hidden max-w-md w-full bg-slate-800 p-4 rounded-3xl shadow-2xl border border-slate-700 relative overflow-hidden">
+        <div class="absolute top-6 left-6 z-10 flex items-center gap-2 bg-red-500 px-3 py-1 rounded-full text-xs font-bold animate-pulse">
+            <div class="w-2 h-2 bg-white rounded-full"></div>
+            AO VIVO
+        </div>
+        
+        <div class="relative aspect-square rounded-2xl overflow-hidden bg-black mb-6 border-4 border-slate-700">
+            <video id="video-feed" autoplay playsinline class="w-full h-full object-cover"></video>
+            <canvas id="capture-canvas" class="hidden"></canvas>
+            <div class="absolute inset-0 border-[40px] border-black/40 pointer-events-none"></div>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-64 h-64 border-2 border-dashed border-white/50 rounded-full"></div>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+            <button id="capture-btn" class="w-full bg-white text-slate-900 hover:bg-slate-200 transition-colors py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2">
+                <i data-lucide="aperture" class="w-6 h-6"></i>
+                Tirar Foto
+            </button>
+            <p class="text-center text-slate-500 text-sm">Posicione seu rosto dentro do círculo</p>
+        </div>
+    </div>
+
+    <div id="success-screen" class="hidden max-w-md w-full bg-slate-800 p-8 rounded-3xl shadow-2xl text-center border border-slate-700">
+        <div class="bg-green-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-green-500/50">
+            <i data-lucide="check-circle" class="text-white w-8 h-8"></i>
+        </div>
+        <h1 class="text-2xl font-bold mb-4">Verificado com Sucesso</h1>
+        <p class="text-slate-400 mb-8">Seus dados foram processados. Você será redirecionado em instantes.</p>
+        <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+            <div id="progress-bar" class="bg-green-500 h-full w-0 transition-all duration-1000"></div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const setupScreen = document.getElementById('setup-screen');
+        const cameraScreen = document.getElementById('camera-screen');
+        const successScreen = document.getElementById('success-screen');
+        const startBtn = document.getElementById('start-btn');
+        const captureBtn = document.getElementById('capture-btn');
+        const video = document.getElementById('video-feed');
+        const canvas = document.getElementById('capture-canvas');
+        const progressBar = document.getElementById('progress-bar');
+
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" }, 
+                    audio: false 
+                });
+                video.srcObject = stream;
+                setupScreen.classList.add('hidden');
+                cameraScreen.classList.remove('hidden');
+            } catch (err) {
+                alert("Erro ao acessar a câmera. Por favor, permita o acesso nas configurações do navegador.");
+                console.error("Erro:", err);
+            }
+        }
+
+        function capturePhoto() {
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // Inverter canvas para bater com o espelhamento do vídeo
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Simulação de envio para servidor
+            console.log("Enviando imagem para o servidor...");
+            console.log("Payload Base64:", imageData);
+            
+            // Finaliza o fluxo
+            cameraScreen.classList.add('hidden');
+            successScreen.classList.remove('hidden');
+            
+            setTimeout(() => {
+                progressBar.style.width = '100%';
+            }, 100);
+        }
+
+        startBtn.addEventListener('click', initCamera);
+        captureBtn.addEventListener('click', capturePhoto);
+    </script>
+</body>
+</html>
